@@ -56,7 +56,13 @@ jobs:
               with:
                   pattern: jars-*
                   merge-multiple: true
-                  path: dist
+                  path: artifacts
+            - name: collect jars in dist/
+              # Artifacts keep their fabric/build/libs/... layout; the publish script wants them flat.
+              run: |
+                  mkdir -p dist
+                  find artifacts -name '*.jar' -exec cp {} dist/ \;
+                  ls -l dist
             - name: check release tag matches mod_version
               if: github.event_name == 'release'
               run: |
