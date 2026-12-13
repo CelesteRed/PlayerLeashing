@@ -63,6 +63,23 @@ Mojang mappings). The plugin is built every time.
 To add a Minecraft version, add `versions/<minecraft>.properties` (copy the closest one),
 and a new `common/src/compat/<era>/` shim if the Minecraft API changed.
 
+## Releasing
+
+Releases go to [Modrinth](https://modrinth.com/project/player-leashing) automatically:
+
+1. Bump `mod_version` in `gradle.properties` and push.
+2. Publish a GitHub Release tagged `v<mod_version>` (e.g. `v1.4.0`); its notes become the
+   Modrinth changelog, and a pre-release is uploaded as a Modrinth beta.
+
+The `publish` workflow then builds every version in `versions/`, uploads each jar as its own
+Modrinth version (`1.4.0+26.4-fabric`, `1.4.0+1.21.11-neoforge`, `1.4.0-bukkit`, ...) and
+attaches the jars to the GitHub release. It uses the `MODRINTH_TOKEN` repository secret
+(Modrinth PAT with the "Create versions" scope). Versions already on Modrinth are skipped, so
+a failed run can simply be re-run.
+
+Manual upload from your machine: `./build-all.sh`, then
+`MODRINTH_TOKEN=... ./scripts/publish-modrinth.sh` (`DRY_RUN=1` shows what would be uploaded).
+
 ## Incompatibilities
 
 Does not work with Origins.

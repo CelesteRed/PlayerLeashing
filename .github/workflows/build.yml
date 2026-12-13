@@ -5,13 +5,22 @@ name: build
 on: [pull_request, push]
 
 jobs:
+    versions:
+        runs-on: ubuntu-24.04
+        outputs:
+            list: ${{ steps.list.outputs.list }}
+        steps:
+            - uses: actions/checkout@v7
+            - id: list
+              run: echo "list=$(ls versions/*.properties | xargs -n1 basename | sed 's/\.properties$//' | jq -Rcs 'split("\n") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+
     build:
+        needs: versions
         runs-on: ubuntu-24.04
         strategy:
             fail-fast: false
             matrix:
-                # Keep in sync with versions/*.properties.
-                mc: ['26.4', '26.3', '1.21.11']
+                mc: ${{ fromJson(needs.versions.outputs.list) }}
         steps:
             - name: checkout repository
               uses: actions/checkout@v7
@@ -22,8 +31,8 @@ jobs:
               with:
                   java-version: '25'
                   distribution: 'temurin'
-            - name: make gradle wrapper executable
-              run: chmod +x ./gradlew
+            - name: setup gradle (dependency cache)
+              uses: gradle/actions/setup-gradle@v6
             - name: build
               run: ./gradlew build -Pmc_version=${{ matrix.mc }}
             - name: capture build artifacts

@@ -1,0 +1,78 @@
+# Publishing a GitHub Release (tag v<mod_version>) builds every Minecraft version in versions/,
+# uploads each jar to Modrinth as its own version (scripts/publish-modrinth.sh) and attaches the
+# jars to the release. Needs the MODRINTH_TOKEN repository secret.
+#
+# Re-running is safe: versions already on Modrinth are skipped.
+
+name: publish
+on:
+    release:
+        types: [published]
+    workflow_dispatch:
+
+jobs:
+    versions:
+        runs-on: ubuntu-24.04
+        outputs:
+            list: ${{ steps.list.outputs.list }}
+        steps:
+            - uses: actions/checkout@v7
+            - id: list
+              run: echo "list=$(ls versions/*.properties | xargs -n1 basename | sed 's/\.properties$//' | jq -Rcs 'split("\n") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+
+    build:
+        needs: versions
+        runs-on: ubuntu-24.04
+        strategy:
+            fail-fast: true
+            matrix:
+                mc: ${{ fromJson(needs.versions.outputs.list) }}
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-java@v6
+              with:
+                  java-version: '25'
+                  distribution: 'temurin'
+            - uses: gradle/actions/setup-gradle@v6
+            - name: build
+              run: ./gradlew build -Pmc_version=${{ matrix.mc }}
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: jars-${{ matrix.mc }}
+                  path: |
+                      fabric/build/libs/playerleashing-fabric-*+${{ matrix.mc }}.jar
+                      neoforge/build/libs/playerleashing-neoforge-*+${{ matrix.mc }}.jar
+                      bukkit/build/libs/playerleashing-bukkit-*.jar
+                  if-no-files-found: error
+
+    publish:
+        needs: build
+        runs-on: ubuntu-24.04
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/download-artifact@v8
+              with:
+                  pattern: jars-*
+                  merge-multiple: true
+                  path: dist
+            - name: check release tag matches mod_version
+              if: github.event_name == 'release'
+              run: |
+                  version=$(sed -n 's/^mod_version=//p' gradle.properties)
+                  if [ "${{ github.event.release.tag_name }}" != "v$version" ]; then
+                      echo "::error::Release tag ${{ github.event.release.tag_name }} does not match mod_version $version (expected v$version)"
+                      exit 1
+                  fi
+            - name: publish to Modrinth
+              env:
+                  MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+                  CHANGELOG: ${{ github.event.release.body }}
+                  VERSION_TYPE: ${{ github.event.release.prerelease && 'beta' || 'release' }}
+              run: ./scripts/publish-modrinth.sh dist
+            - name: attach jars to the GitHub release
+              if: github.event_name == 'release'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh release upload "${{ github.event.release.tag_name }}" dist/*.jar --clobber
