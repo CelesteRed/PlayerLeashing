@@ -18,6 +18,12 @@ architectury {
 
 allprojects {
     group = rootProject.maven_group
+
+    // Google's Maven Central mirror, moved to the front so it is asked before anything plugins
+    // (Architectury, Loom) or modules add: Maven Central rate-limits GitHub's runners (HTTP 429).
+    def centralMirror = repositories.maven { url = "https://maven-central.storage-download.googleapis.com/maven2/" }
+    repositories.remove(centralMirror)
+    repositories.addFirst(centralMirror)
 }
 
 // Loader modules: common + whichever platforms settings.gradle included for this version.
