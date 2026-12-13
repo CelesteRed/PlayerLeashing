@@ -1,0 +1,40 @@
+pluginManagement {
+    repositories {
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        maven { name = 'Architectury'; url = 'https://maven.architectury.dev/' }
+        maven { name = 'NeoForged'; url = 'https://maven.neoforged.net/releases' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "PlayerLeashing"
+
+// One Minecraft version per build: `./gradlew build -Pmc_version=26.3`.
+// Every supported version has a file in versions/ (default: mc_version in gradle.properties).
+def mcVersion = providers.gradleProperty("mc_version").get()
+def versionFile = file("versions/${mcVersion}.properties")
+if (!versionFile.exists()) {
+    def known = file("versions").list().findAll { it.endsWith(".properties") }
+            .collect { it - ".properties" }.sort()
+    throw new GradleException("Unsupported mc_version '${mcVersion}'. Supported: ${known.join(', ')}")
+}
+def versionProps = new Properties()
+versionFile.withInputStream { versionProps.load(it) }
+
+// Loader policy:
+//   26.x and newer   -> Fabric only (plus the Bukkit/Spigot/Paper/Purpur plugin)
+//   1.21.11 and older -> Fabric and NeoForge (plus the plugin)
+// 26.x is also the first unobfuscated release, which decides the Loom flavour.
+def modern = (mcVersion.tokenize('.')[0] as int) >= 26
+def platforms = modern ? ["fabric"] : ["fabric", "neoforge"]
+
+gradle.ext.mcVersion = mcVersion
+gradle.ext.mcProps = versionProps
+gradle.ext.unobfuscated = modern
+gradle.ext.platforms = platforms
+
+include("common")
+platforms.each { include(it) }
+// The plugin is version independent: one jar covers every supported server version.
+include("bukkit")

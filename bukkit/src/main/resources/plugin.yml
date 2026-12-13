@@ -1,0 +1,8 @@
+name: PlayerLeashing
+version: '${version}'
+main: red.celeste.playerleashing.bukkit.PlayerLeashingPlugin
+api-version: '1.13'
+author: CelesteRed
+contributors: [pog5, terminalmaid]
+description: Leash other players with a lead.
+website: https://github.com/CelesteRed/PlayerLeashing

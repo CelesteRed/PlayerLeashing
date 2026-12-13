@@ -1,0 +1,19 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "red.celeste.playerleashing.mixin",
+    "compatibilityLevel": "JAVA_${java}",
+    "mixins": [
+        "GameRulesInvoker",
+        "MixinGameRules",
+        "MixinBlockAttachedEntity",
+        "MixinEntity",
+        "MixinLeashKnotEntity",
+        "MixinPlayerEntity",
+        "MixinServerPlayerEntity",
+        "MixinTurtleEntity"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "gamerule.minecraft.player_leashing_enabled": "Player leashing",
+    "gamerule.minecraft.player_leashing_enabled.description": "Lets players leash other players with a lead.",
+    "gamerule.minecraft.player_leashing_distance_min": "Player leash slack",
+    "gamerule.minecraft.player_leashing_distance_min.description": "Leash length in blocks before a leashed player is pulled back.",
+    "gamerule.minecraft.player_leashing_distance_max": "Player leash breaking length",
+    "gamerule.minecraft.player_leashing_distance_max.description": "Leash length in blocks at which a player leash snaps.",
+    "gamerule.minecraft.player_leashing_allow_leashed_remove_fence_knot": "Leashed players may remove fence knots",
+    "gamerule.minecraft.player_leashing_allow_leashed_remove_fence_knot.description": "Allows leashed players to remove leash knots from fences."
+}

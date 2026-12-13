@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+
+  "name": "${mod_name}",
+  "description": "Leash other players with a lead, configurable with game rules.",
+  "authors": [
+    "CelesteRed"
+  ],
+  "contributors": [
+    "pog5", "terminalmaid"
+  ],
+  "contact": {
+    "homepage": "https://github.com/CelesteRed/PlayerLeashing",
+    "sources": "https://github.com/CelesteRed/PlayerLeashing",
+    "issues": "https://github.com/CelesteRed/PlayerLeashing/issues"
+  },
+
+  "license": "MIT",
+  "icon": "assets/${mod_id}/icon.png",
+
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "red.celeste.playerleashing.fabric.PlayerLeashingFabric"
+    ]
+  },
+  "mixins": [
+    "${mod_id}.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${minecraft_range}",
+    "java": ">=${java}"
+  }
+}

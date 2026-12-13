@@ -1,0 +1,65 @@
+plugins {
+    id "architectury-plugin" version "3.5.169"
+    // Both ids come from the same architectury-loom artifact; settings.gradle decides which one
+    // a build uses: no-remap for unobfuscated 26.x, remapping + Mojang mappings for 1.21.11 and older.
+    id "dev.architectury.loom" version "1.17.495" apply false
+    id "dev.architectury.loom-no-remap" version "1.17.495" apply false
+    id "com.gradleup.shadow" version "9.4.2" apply false
+}
+
+// Expose versions/<mc_version>.properties (loaded by settings.gradle) as root project properties.
+gradle.ext.mcProps.each { key, value -> ext.set(key as String, value) }
+ext.unobfuscated = gradle.ext.unobfuscated
+ext.platforms = gradle.ext.platforms
+
+architectury {
+    minecraft = rootProject.minecraft_version
+}
+
+allprojects {
+    group = rootProject.maven_group
+}
+
+// Loader modules: common + whichever platforms settings.gradle included for this version.
+configure(subprojects.findAll { it.name == "common" || it.name in rootProject.platforms }) {
+    apply plugin: "java"
+    apply plugin: rootProject.unobfuscated ? "dev.architectury.loom-no-remap" : "dev.architectury.loom"
+    apply plugin: "architectury-plugin"
+
+    version = "${rootProject.mod_version}+${rootProject.minecraft_version}"
+
+    base {
+        archivesName = "${rootProject.archives_base_name}-${project.name}"
+    }
+
+    repositories {
+        maven { url = "https://maven.architectury.dev/" }
+        maven { url = "https://maven.neoforged.net/releases" }
+    }
+
+    if (!rootProject.unobfuscated) {
+        loom {
+            silentMojangMappingsLicense()
+        }
+    }
+
+    dependencies {
+        minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+        if (!rootProject.unobfuscated) {
+            mappings loom.officialMojangMappings()
+        }
+    }
+
+    def javaVersion = rootProject.java_version.toInteger()
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = "UTF-8"
+        options.release = javaVersion
+    }
+
+    java {
+        withSourcesJar()
+        sourceCompatibility = JavaVersion.toVersion(javaVersion)
+        targetCompatibility = JavaVersion.toVersion(javaVersion)
+    }
+}
